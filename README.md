@@ -5,9 +5,6 @@ OpenSpecimen bulk-import files. It produces Master Specimen, Visit, and Slide
 Processing Event staging CSVs, together with traceability and data-quality
 review reports.
 
-The default workflow generates files only. It does not contact OpenSpecimen
-unless an API import is explicitly requested.
-
 ## Purpose
 
 This project supports repeatable ingestion of Oral Pathology data into
@@ -16,7 +13,7 @@ specimen records from being imported.
 
 The ETL:
 
-- Reads the approved Oral Pathology EDW extract.
+- Reads the approved Oral Pathology EDW data.
 - Cleans and translates demographics, race, ethnicity, ICD-10 diagnoses,
   anatomic site, laterality, microscopic description, and stain information.
 - Builds the Fresh Tissue → Fixed Tissue Block → Slide Parent → Slide Aliquot
@@ -29,7 +26,7 @@ The ETL:
 
 | Location | Purpose |
 | --- | --- |
-| `main.py` | Command-line entry point for the ETL and optional API import. |
+| `main.py` | Command-line entry point for the ETL and API import. |
 | `config.py` | Project paths, source requirements, template configuration, and API defaults. |
 | `transforms.py` | Field cleanup and translation rules. |
 | `hierarchy.py` | Specimen-label and parent-child hierarchy generation. |
@@ -75,7 +72,6 @@ Run output is written to the protected `output/` directory.
 
 - Python 3.9 or later
 - Access to the protected Oral Pathology source-data location
-- OpenSpecimen CSV templates for the target Collection Protocol
 
 Install dependencies in an isolated environment:
 
@@ -100,78 +96,3 @@ python3 main.py --source /protected/path/Oral_Pathology_EDW.xlsx --write-phi
 
 Review `review_issues.csv`, `excluded_missing_collection_date.csv`, and
 `summary.json` before any OpenSpecimen import.
-
-## OpenSpecimen Bulk Import API
-
-API import is optional and disabled by default. Use a dedicated OpenSpecimen
-service user or service token; never use a personal account for automated
-imports.
-
-Configure protected Keyhole job environment variables. `.env.example` lists
-the required variable names, but the ETL does not load a `.env` file itself.
-Keyhole or the deployment platform must inject the secrets into the job
-environment.
-
-| ETL output | OpenSpecimen `objectType` | Additional parameters |
-| --- | --- | --- |
-| Master Specimen | `masterSpecimen` | None |
-| Visit | `visit` | None |
-| Slide Processing Event | `extensions` | `entityType=SpecimenEvent`, `formName=slide_processing_event` |
-
-The default upload path is `import-jobs/input-file`. Override it only if the
-deployed OpenSpecimen version requires a different documented path.
-
-### Read-Only API Test
-
-This confirms authenticated access without uploading data:
-
-```bash
-python3 main.py --api-test-login
-```
-
-### Controlled Test Import
-
-An actual API import requires all of the following:
-
-1. `--write-phi` to generate the staging files.
-2. One or more explicit `--api-import` selections.
-3. The exact confirmation phrase shown below.
-
-```bash
-python3 main.py --write-phi \
-  --api-import master \
-  --api-import visit \
-  --api-import stain \
-  --api-confirm UPLOAD_TO_OPENSPECIMEN
-```
-
-When multiple outputs are selected, the ETL imports them in this order:
-Master Specimen, Visit, then Slide Processing Event. Every import-job report
-is saved under `output/api_reports/`.
-
-Start with a small representative Test subset, inspect the OpenSpecimen job
-report, and validate imported records before a full Test import or production
-deployment.
-
-## Keyhole Deployment Checklist
-
-- Deploy the repository to a restricted directory owned by the ETL service
-  account.
-- Install dependencies using `requirements.txt`.
-- Configure protected folders for incoming files, archives, output, logs, and
-  failed API reports.
-- Inject the OpenSpecimen Test credentials through the Keyhole secrets or job
-  environment.
-- Run the read-only API test successfully.
-- Run and validate a small representative Test import.
-- Establish scheduling and source-file archival only after Test validation.
-
-## Security and Data Handling
-
-This repository must not contain protected source data, generated import
-files, API tokens, passwords, or populated environment files. The included
-`.gitignore` excludes protected inputs, outputs, Python cache files, and local
-secret configuration files.
-
-Before committing changes, verify the files selected for commit and do not
-force-add ignored content.
