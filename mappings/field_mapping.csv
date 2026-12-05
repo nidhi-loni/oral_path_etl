@@ -1,0 +1,9 @@
+edw_field,os_field
+PAT_ID,PPID
+PAT_MRN_ID,PMI#1#MRN
+PAT_FIRST_NAME,First Name
+PAT_LAST_NAME,Last Name
+PAT_MIDDLE_NAME,Middle Name
+BIRTH_DATE,Date Of Birth
+PATIENT_SEX,Gender
+CASE_NUM,Visit Name

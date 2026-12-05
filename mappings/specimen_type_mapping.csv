@@ -1,0 +1,5 @@
+specimen_level,os_class,os_type,lineage,status
+Fresh Tissue,Tissue,Fresh Tissue,New,CONFIRMED
+Fixed Tissue Block,Tissue,Fixed Tissue Block,Derived,CONFIRMED
+Slide Parent,Tissue,Fixed Tissue Slide,Derived,TEST_REQUIRED
+Slide Aliquot,Tissue,Fixed Tissue Slide,Aliquot,TEST_REQUIRED

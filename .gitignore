@@ -1,0 +1,10 @@
+# Credentials and local environment configuration
+.env
+.env.*
+!.env.example
+
+# Patient-level source, generated staging files, reports, and Python cache
+input/*.xlsx
+output/
+__pycache__/
+*.py[cod]
