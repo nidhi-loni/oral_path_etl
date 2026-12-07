@@ -99,7 +99,10 @@ Review `review_issues.csv`, `excluded_missing_collection_date.csv`, and
 
 ## OpenSpecimen Bulk Import API
 
-API import is optional and disabled by default. Use a dedicated OpenSpecimen
+API import is disabled by default for local and validation runs. For Keyhole
+automation, set `OPENSPECIMEN_API_ENABLED=true` in the protected job
+environment. That setting automatically selects the Master Specimen, Visit,
+and Slide Processing Event imports for the run. Use a dedicated OpenSpecimen
 service user or service token; never use a personal account for automated
 imports.
 
@@ -127,20 +130,25 @@ This confirms authenticated access without uploading data:
 python3 main.py --api-test-login
 ```
 
-### Controlled Test Import
+The ETL also verifies authentication and authorization immediately before a
+real import. If that check fails, it uploads no CSV files.
 
-An actual API import requires all of the following:
+### Automated Keyhole Import
 
-1. `--write-phi` to generate the staging files.
-2. One or more explicit `--api-import` selections.
-3. The exact confirmation phrase shown below.
+Set the following values in the protected Keyhole job environment:
+
+```text
+OPENSPECIMEN_API_ENABLED=true
+OPENSPECIMEN_API_URL=<test-or-production-rest-ng-url>
+OPENSPECIMEN_USERNAME=<dedicated-service-user>
+OPENSPECIMEN_PASSWORD=<protected-secret>
+OPENSPECIMEN_DOMAIN=openspecimen
+```
+
+Then the scheduled job runs:
 
 ```bash
-python3 main.py --write-phi \
-  --api-import master \
-  --api-import visit \
-  --api-import stain \
-  --api-confirm UPLOAD_TO_OPENSPECIMEN
+python3 main.py --write-phi
 ```
 
 When multiple outputs are selected, the ETL imports them in this order:
@@ -150,6 +158,10 @@ is saved under `output/api_reports/`.
 Start with a small representative Test subset, inspect the OpenSpecimen job
 report, and validate imported records before a full Test import or production
 deployment.
+
+For a one-time interactive import outside Keyhole, use `--api-enabled` or the
+explicit `--api-import` options with
+`--api-confirm UPLOAD_TO_OPENSPECIMEN`.
 
 ## Keyhole Deployment Checklist
 

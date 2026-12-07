@@ -26,6 +26,23 @@ from validation import (
 # 10. MAIN PIPELINE
 # ==================================================
 
+def enabled_environment_value(value, name):
+    """Parse an explicit true/false deployment environment setting."""
+    if value is None or not value.strip():
+        return False
+
+    normalized = value.strip().casefold()
+
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+
+    raise ValueError(
+        f"{name} must be true or false when configured"
+    )
+
 def api_assignments(values, option_name):
     """Convert repeated OUTPUT=VALUE command-line options to a dictionary."""
     result = {}
@@ -134,6 +151,12 @@ def import_outputs_via_api(args, files):
         token,
         upload_path=args.api_upload_path,
     )
+
+    # Authentication and authorization must succeed before any source-derived
+    # CSV is uploaded to OpenSpecimen.
+    print("OpenSpecimen API: verifying authentication and access")
+    importer.verify_token()
+
     reports = OUTPUT / "api_reports"
     reports.mkdir(exist_ok=True)
 
@@ -200,6 +223,14 @@ def main():
         action="append",
         choices=("master", "visit", "stain"),
         help="Upload one generated staging CSV to OpenSpecimen. Repeatable."
+    )
+    parser.add_argument(
+        "--api-enabled",
+        action="store_true",
+        help=(
+            "Enable automated OpenSpecimen import for this run. When used "
+            "without --api-import, imports master, visit, and stain files."
+        )
     )
     parser.add_argument(
         "--api-confirm",
@@ -307,11 +338,26 @@ def main():
 
     args = parser.parse_args()
 
+    try:
+        api_enabled_by_environment = enabled_environment_value(
+            os.environ.get("OPENSPECIMEN_API_ENABLED"),
+            "OPENSPECIMEN_API_ENABLED"
+        )
+    except ValueError as error:
+        parser.error(str(error))
+
+    if api_enabled_by_environment:
+        args.api_enabled = True
+
+    if args.api_enabled and not args.api_import:
+        args.api_import = list(API_IMPORT_DEFAULTS)
+
     if args.api_import and not args.write_phi:
         parser.error("--api-import requires --write-phi")
 
     if (
         args.api_import
+        and not args.api_enabled
         and args.api_confirm != "UPLOAD_TO_OPENSPECIMEN"
     ):
         parser.error(
