@@ -162,16 +162,3 @@ deployment.
 For a one-time interactive import outside Keyhole, use `--api-enabled` or the
 explicit `--api-import` options with
 `--api-confirm UPLOAD_TO_OPENSPECIMEN`.
-
-## Keyhole Deployment Checklist
-
-- Deploy the repository to a restricted directory owned by the ETL service
-  account.
-- Install dependencies using `requirements.txt`.
-- Configure protected folders for incoming files, archives, output, logs, and
-  failed API reports.
-- Inject the OpenSpecimen Test credentials through the Keyhole secrets or job
-  environment.
-- Run the read-only API test successfully.
-- Run and validate a small representative Test import.
-- Establish scheduling and source-file archival only after Test validation.
