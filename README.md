@@ -96,3 +96,80 @@ python3 main.py --source /protected/path/Oral_Pathology_EDW.xlsx --write-phi
 
 Review `review_issues.csv`, `excluded_missing_collection_date.csv`, and
 `summary.json` before any OpenSpecimen import.
+
+## OpenSpecimen Bulk Import API
+
+API import is optional and disabled by default. Use a dedicated OpenSpecimen
+service user or service token; never use a personal account for automated
+imports.
+
+Configure protected Keyhole job environment variables. `.env.example` lists
+the required variable names, but the ETL does not load a `.env` file itself.
+Keyhole or the deployment platform must inject the secrets into the job
+environment. For the standard service-user workflow, the ETL sends a session
+request at the start of each run, receives a short-lived token, and uses that
+token only for the remaining requests in that run.
+
+| ETL output | OpenSpecimen `objectType` | Additional parameters |
+| --- | --- | --- |
+| Master Specimen | `masterSpecimen` | None |
+| Visit | `visit` | None |
+| Slide Processing Event | `extensions` | `entityType=SpecimenEvent`, `formName=slide_processing_event` |
+
+The default upload path is `import-jobs/input-file`. Override it only if the
+deployed OpenSpecimen version requires a different documented path.
+
+### Read-Only API Test
+
+This confirms authenticated access without uploading data:
+
+```bash
+python3 main.py --api-test-login
+```
+
+### Controlled Test Import
+
+An actual API import requires all of the following:
+
+1. `--write-phi` to generate the staging files.
+2. One or more explicit `--api-import` selections.
+3. The exact confirmation phrase shown below.
+
+```bash
+python3 main.py --write-phi \
+  --api-import master \
+  --api-import visit \
+  --api-import stain \
+  --api-confirm UPLOAD_TO_OPENSPECIMEN
+```
+
+When multiple outputs are selected, the ETL imports them in this order:
+Master Specimen, Visit, then Slide Processing Event. Every import-job report
+is saved under `output/api_reports/`.
+
+Start with a small representative Test subset, inspect the OpenSpecimen job
+report, and validate imported records before a full Test import or production
+deployment.
+
+## Keyhole Deployment Checklist
+
+- Deploy the repository to a restricted directory owned by the ETL service
+  account.
+- Install dependencies using `requirements.txt`.
+- Configure protected folders for incoming files, archives, output, logs, and
+  failed API reports.
+- Inject the OpenSpecimen Test credentials through the Keyhole secrets or job
+  environment.
+- Run the read-only API test successfully.
+- Run and validate a small representative Test import.
+- Establish scheduling and source-file archival only after Test validation.
+
+## Security and Data Handling
+
+This repository must not contain protected source data, generated import
+files, API tokens, passwords, or populated environment files. The included
+`.gitignore` excludes protected inputs, outputs, Python cache files, and local
+secret configuration files.
+
+Before committing changes, verify the files selected for commit and do not
+force-add ignored content.

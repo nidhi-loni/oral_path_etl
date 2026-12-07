@@ -37,14 +37,13 @@ class OpenSpecimenBulkImporter:
         base_url,
         login_name,
         password,
-        domain_name="utah.edu",
+        domain_name="openspecimen",
         timeout=60,
     ):
         """Log in once and return the short-lived OpenSpecimen API token."""
         base_url = base_url.rstrip("/")
         response = requests.post(
             f"{base_url}/sessions",
-            auth=(login_name, password),
             json={
                 "loginName": login_name,
                 "password": password,
