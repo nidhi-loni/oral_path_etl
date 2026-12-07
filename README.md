@@ -20,7 +20,7 @@ The ETL:
   hierarchy.
 - Creates OpenSpecimen-ready CSV staging files.
 - Produces review reports for missing, invalid, conflicting, or unmapped data.
-- Optionally submits staging files through the OpenSpecimen Bulk Import API.
+- Submits staging files through the OpenSpecimen Bulk Import API.
 
 ## Project Structure
 
